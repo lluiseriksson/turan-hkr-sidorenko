@@ -1,3 +1,8 @@
+> **Note (Superseded / Archived):** The core results in this scratch repository overlap with two previously published AIRR.SCIENCE records by the same author:
+> - `ARR-2026-3B5569H22A8N791S` (*Breaking Sidorenko's 44-Year 2/5 Barrier for $\pi(H_4^5)$*, repo `lluiseriksson/turan-h4-5uniform`)
+> - `ARR-2026-6MPJ184EQF95YV6W` (*Breaking Sidorenko's 1982 Barrier Across an Infinite Two-Parameter Cone*, repo `lluiseriksson/turan-parity-cone`)
+>
+> Accordingly, this repository is retained solely as an archived computational note (not submitted as a separate preprint).
 # Breaking Sidorenko's 44-Year Barrier for $H_k^r$ Across an Infinite Two-Parameter Family and Certifying $\pi(H_4^5) < 39/100$
 
 **Author:** Lluis Eriksson (Independent Researcher, Östersund, Sweden — `editor@airr.science`)
@@ -44,3 +49,4 @@ cd lean && lake build && lake exe turan-hkr-sidorenko
 ## License
 
 MIT License (see `LICENSE`).
+
