@@ -1,0 +1,472 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=0.95in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black,
+  pdftitle={Breaking Sidorenko's 44-Year Barrier for H(r,k) Across an Infinite Two-Parameter Family and Certifying pi(H(5,4)) < 39/100},
+  pdfauthor={Lluis Eriksson}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{problem}[theorem]{Open Problem}
+
+\newcommand{\ex}{\operatorname{ex}}
+\newcommand{\barrho}{\bar{\rho}}
+
+\title{\textbf{Breaking Sidorenko's 44-Year Barrier for $H_k^r$ Across an Infinite Two-Parameter Family and Certifying $\pi(H_4^5) < \tfrac{39}{100}$}}
+
+\author{Lluis Eriksson\\
+Independent Researcher, \"Ostersund, Sweden\\
+\texttt{editor@airr.science}}
+
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+For integers $3 \le k \le r+1$, let $H_k^r$ denote the unique $r$-uniform hypergraph on $r+1$ vertices with $k$ edges. Since Sidorenko (1982), the general upper bound $\pi(H_k^r) \le (k-2)/r$ has stood unbroken across the entire intermediate regime $4 \le k \le r$ (and for $H_3^r$, $r \ge 5$), as reconfirmed by Sidorenko (2024) and Pikhurko--Yang--Zhu (2026). We break this 44-year barrier by two complementary mechanisms.
+
+First, we discover a five-line \emph{Handshaking--Sidorenko} inequality on the $(r+2)$-vertex complement $2$-graph $G_W$: whenever $r$ and $d := r+2-k$ are both odd, parity forbids $d$-regularity and enforces $2e(G_W) + \sum_{v \in W}(x_v - d)(r+1-x_v) \ge (r+1)(d+1)$. Averaging over all $(r+2)$-sets breaks Sidorenko's bound simultaneously for an \emph{infinite two-parameter family}---every odd $r \ge 7$ and every even $k$ with $\frac{r}{2}+2 < k \le r-1$ (i.e., odd $3 \le d < r/2$)---yielding the elementary zero-square-root bound
+\begin{multline*}
+\pi(H_k^r) \;\le\; 1 - \frac{(r+d+1) - \sqrt{(r+d+1)^2 - 4r\bigl(d+\tfrac{d+1}{r+2}\bigr)}}{2r} \\
+< \frac{k-2}{r} - \frac{r - 2d}{r(r+2)(r-d+1)} \;<\; \frac{k-2}{r},
+\end{multline*}
+and strictly improving Sidorenko's finite-$n$ bound for \emph{every single finite} $n \ge r+2$ (zero asymptotic threshold), giving new strict integer lower bounds for all $d$-fold covering designs $C_d(n, n-r, n-r-1)$.
+
+Second, we show that the $2d = r$ threshold is a \emph{sharp phase transition}: at the boundary hypergraph $H_4^5$ ($r=5$, $k=4$, $d=3$, $2d=6>5$), both the Handshaking--Sidorenko inequality and the entire trivial-irrep $N=7$ flag algebra plateau identically at $\frac{2}{5}$, witnessed by $\frac{14}{15}(K_1 \vee C_6) + \frac{1}{15}K_7$. Introducing non-trivial $S_5$-Terwilliger irreducible blocks on $\{0,1\}^5$ with pure integer unnormalized bases (zero square roots) and auditing all $150$ non-isomorphic $7$-vertex $2$-graphs with $\delta(G) \ge 3$, we certify
+\[
+\frac{38}{225} \le \pi(H_4^5) \le \frac{146{,}145{,}983}{375{,}000{,}000} = 0.389722621\overline{3} < \frac{39}{100} < \frac{2}{5},
+\]
+where $\frac{38}{225}$ is our exact evaluation of Sidorenko's circular polytope integral $\mathbb{E}[\xi_{5,3}]$, together with an explicit one-term all-$n$ envelope $B_{4,5}(n)$ ($n \ge 7$) that strictly beats finite-$n$ Sidorenko for $n \ge 27$, $\frac{2}{5}$ for $n \ge 80$, and $\frac{39}{100}$ for $n \ge 2{,}745$ (all sharp). All algebraic, rational, finite-$n$, and crossover theorems are formalized in zero-dependency Lean~4.31.0 (zero \texttt{sorry}, standard axioms only), and the $4{,}499$-byte integer $S_5$-Terwilliger certificate is audited by two independent, AST-audited, pure-stdlib, zero-float Python verifiers.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+For an $r$-uniform hypergraph ($r$-graph) $F$, its Tur\'an number $\ex(n, F)$ is the maximum number of edges in an $F$-free $r$-graph on $n$ vertices, and its Tur\'an density is the Katona--Nemetz--Simonovits limit \cite{KatonaNemetzSimonovits1964}
+\[
+\pi(F) := \lim_{n \to \infty} \frac{\ex(n, F)}{\binom{n}{r}}.
+\]
+Determining $\pi(F)$ for $r \ge 3$ remains one of the central open problems of extremal combinatorics \cite{Sidorenko1995, Keevash2011}. Among the most fundamental two-parameter test families is $H_k^r$ ($3 \le k \le r+1$), the unique (up to isomorphism) $r$-graph on $r+1$ vertices with $k$ edges, equivalently the $r$-augmentation (or $(k, k-1)$-daisy) of the complete $(k-1)$-graph $K_k^{(k-1)}$.
+
+Passing to the complement hypergraph $\overline{H}$ turns an $H_k^r$-free $r$-graph on $n$ vertices into a $(r+2-k)$-fold covering system: every $(r+1)$-subset contains at least $d := r+2-k$ edges of $\overline{H}$. Equivalently, taking complements of edges gives a $d$-fold covering design of $(n-r-1)$-subsets by $(n-r)$-subsets, whose minimum size is denoted $C_d(n, n-r, n-r-1) = \binom{n}{r} - \ex(n, H_k^r)$ \cite{GordonKuperbergPatashnik1995, Sidorenko1995}.
+
+More than four decades ago, Sidorenko \cite{Sidorenko1982} (see also de~Caen \cite{deCaen1983} for $k=r+1$ and Markstr\"om--Thomassen \cite[Cor.~3.9]{MarkstromThomassen2021}) established the general finite-$n$ and asymptotic upper bounds
+\begin{equation}
+\label{eq:sidorenko-bound}
+\frac{\ex(n, H_k^r)}{\binom{n}{r}} \le 1 - \frac{(r+2-k)(n-r)}{r(n-r+1)}, \qquad \pi(H_k^r) \le \frac{k-2}{r} \qquad (3 \le k \le r+1).
+\end{equation}
+At the two extremes $k=r+1$ (complete cliques $K_{r+1}^{(r)}$) and $k=3$ ($H_3^r$), specialized small-$r$ results exist: $\pi(K_4^{(3)}) \le 0.5577\dots$ \cite{JeongEtAl2026}, $\pi(K_5^{(4)}) \le 0.7365\dots$ \cite{Markstrom2009}, $\pi(H_3^3) \le 0.2868\dots$ \cite{FalgasRavryVaughan2013}, and $\pi(H_3^4) = \frac{1}{4}$ \cite{GundersonSemeraro2017} (matching \eqref{eq:sidorenko-bound}). By contrast, as highlighted both by Sidorenko \cite[p.~151]{Sidorenko2024} and by Pikhurko, Yang, and Zhu \cite[Eq.~(1.1)]{PikhurkoYangZhu2026}, \textbf{throughout the entire intermediate regime $4 \le k \le r$ (and for $H_3^r$, $r \ge 5$), Sidorenko's 1982 bound \eqref{eq:sidorenko-bound} has remained completely unbroken for 44 years}, even though Pikhurko--Yang--Zhu \cite{PikhurkoYangZhu2026} recently showed $\pi(H_k^r) = (1+o(1))k/r$ when $k/\log r \to \infty$ via Sidorenko's circular construction $\pi(H_k^r) \ge \mathbb{E}[\xi_{r,k-1}]$.
+
+In this paper, we break \eqref{eq:sidorenko-bound} via two complementary discoveries: an elementary parity-driven infinite two-parameter theorem (Theorem~\ref{thm:handshaking}) and a non-trivial $S_5$-Terwilliger flag-algebra certification at its exact phase-transition boundary $H_4^5$ (Theorem~\ref{thm:h45}).
+
+\subsection{Main Results}
+
+\begin{theorem}[Infinite Two-Parameter Handshaking--Sidorenko Breakthrough]
+\label{thm:handshaking}
+Let $r \ge 7$ be odd, let $k$ be even with $\frac{r}{2} + 2 < k \le r - 1$, and set $d := r + 2 - k$ (so $d$ is odd and $3 \le d < r/2$). For every integer $n \ge r + 2$ and every $H_k^r$-free $r$-graph $H$ on $n$ vertices with complement edge density $\barrho := 1 - |E(H)|/\binom{n}{r}$, we have
+\begin{equation}
+\label{eq:hs-finite-quad}
+\frac{r(n-r+1)}{n-r}\barrho^2 - \left(r + d + 1 + \frac{r}{n-r}\right)\barrho + d + \frac{d+1}{r+2} \le 0.
+\end{equation}
+Consequently:
+\begin{enumerate}
+\item[\textup{(a)}] \emph{Strict finite-$n$ domination for every $n \ge r+2$:} The unique root $\barrho_{\mathrm{HS}}(n) \in (0, 1)$ of \eqref{eq:hs-finite-quad} strictly exceeds Sidorenko's finite-$n$ complement density $\barrho_{\mathrm{Sid}}(n) := \frac{d(n-r)}{r(n-r+1)}$ for \emph{every single integer} $n \ge r+2$ (zero asymptotic threshold), giving $C_d(n, n-r, n-r-1) \ge \lceil \binom{n}{r}\barrho_{\mathrm{HS}}(n) \rceil$.
+\item[\textup{(b)}] \emph{Closed-form asymptotic improvement and zero-square-root rational bound:} Letting $n \to \infty$ gives
+\begin{equation}
+\label{eq:hs-asymp}
+\begin{aligned}
+\pi(H_k^r) &\le 1 - \frac{(r+d+1) - \sqrt{(r+d+1)^2 - 4r\bigl(d+\tfrac{d+1}{r+2}\bigr)}}{2r} \\
+&< \frac{k-2}{r} - \frac{r - 2d}{r(r+2)(r-d+1)} < \frac{k-2}{r}.
+\end{aligned}
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+The condition $2d < r$ in Theorem~\ref{thm:handshaking} is not an artifact of the proof: it marks an exact structural phase transition at $H_4^5$ ($r=5$, $k=4$, $d=3$, $2d=6>5$), where all degree-based and trivial-irrep $N=7$ flag-algebra bounds stall identically at $\frac{2}{5}$. Breaking past $\frac{2}{5}$ requires genuinely non-trivial $S_5$-representation blocks.
+
+\begin{theorem}[Phase-Transition Sharpness and Exact $S_5$-Terwilliger Bound for $H_4^5$]
+\label{thm:h45}
+For the $5$-uniform hypergraph $H_4^5$ ($6$ vertices, $4$ edges), the following hold:
+\begin{enumerate}
+\item[\textup{(a)}] \emph{Phase-transition barrier:} Both the Handshaking--Sidorenko degree inequality on $N=7$ vertices and the trivial-irrep $(5,6)+(4,5)+(3,5)$ flag algebra at $N=7$ cannot improve $\pi(H_4^5) \le \frac{2}{5}$; the convex combination $\frac{14}{15}(K_1 \vee C_6) + \frac{1}{15}K_7$ achieves exact equality $\barrho = \frac{3}{5}$ with zero degree-defect $D = 0$.
+\item[\textup{(b)}] \emph{Certified asymptotic breakthrough:} Using pure-integer $3$-block $S_5$-Terwilliger $(5,6)$ flag matrices audited over all $150$ non-isomorphic $7$-vertex $2$-graphs with $\delta(G) \ge 3$,
+\begin{equation}
+\label{eq:h45-asymp}
+\frac{38}{225} \le \pi(H_4^5) \le \frac{146{,}145{,}983}{375{,}000{,}000} = 0.389722621\overline{3} < \frac{39}{100} < \frac{2}{5},
+\end{equation}
+improving Sidorenko's 44-year bound $\frac{2}{5}$ by more than $0.010277$ (closing $4.45\%$ of the gap to Sidorenko's exact circular lower bound $\mathbb{E}[\xi_{5,3}] = \frac{38}{225} = 0.168\overline{8}$).
+\item[\textup{(c)}] \emph{Explicit one-term all-$n$ envelope and covering-design bounds:} For every integer $n \ge 7$,
+\begin{equation}
+\label{eq:h45-env}
+\frac{\ex(n, H_4^5)}{\binom{n}{5}} \le B_{4,5}(n) := \frac{146{,}145{,}983}{375{,}000{,}000} + \frac{5{,}934{,}169}{7{,}812{,}500\,(n-6)}.
+\end{equation}
+The envelope $B_{4,5}(n)$ strictly beats $N=7$ averaging ($\frac{10}{21}$) for all $n \ge 15$ (sharp at $n=14$), exact finite-$n$ Sidorenko $\frac{2n-5}{5(n-4)}$ for all $n \ge 27$ (sharp at $n=26$), asymptotic Sidorenko $\frac{2}{5}$ for all $n \ge 80$ (sharp at $n=79$), and $\frac{39}{100}$ for all $n \ge 2{,}745$ (sharp at $n=2{,}744$), yielding $C_3(n, n-5, n-6) \ge \lceil \binom{n}{5}(1 - B_{4,5}(n)) \rceil$.
+\end{enumerate}
+\end{theorem}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/hkr_sidorenko_bounds.pdf}
+  \caption{Breaking Sidorenko's 44-year barrier $\pi(H_k^r) \le (k-2)/r$. \textbf{(a)}~Theorem~\ref{thm:handshaking} beats Sidorenko's upper bound across the infinite two-parameter parity family of odd $r \ge 7$ and even $k \in (\frac{r}{2}+2, r-1]$ (plotted for $d=3$ and $d=5$), while Theorem~\ref{thm:h45} breaks through the $2d > r$ phase-transition boundary at $H_4^5$ ($r=5, d=3$) via non-trivial $S_5$-Terwilliger flag algebras. \textbf{(b)}~The exact one-term all-$n$ envelope $B_{4,5}(n)$ for $H_4^5$ strictly dominates finite-$n$ Sidorenko for $n \ge 27$, asymptotic $\frac{2}{5}$ for $n \ge 80$, and $\frac{39}{100}$ for $n \ge 2{,}745$.}
+  \label{fig:overview}
+\end{figure}
+
+\section{The Complement \texorpdfstring{$2$}{2}-Graph Duality on \texorpdfstring{$N = r + 2$}{N = r + 2} Vertices}
+\label{sec:duality}
+
+Let $H = (V, E)$ be an $H_k^r$-free $r$-graph on $n \ge r+2$ vertices, let $\overline{E} := \binom{V}{r} \setminus E$ be its complement $r$-graph, and write $d := r + 2 - k \ge 1$. For every $(r+1)$-set $U \subset V$, $H$-freeness means $|E(U)| \le k-1$, hence $|\overline{E}(U)| \ge (r+1) - (k-1) = d$.
+
+Now fix any $(r+2)$-subset $W \subset V$. Every $r$-subset of $W$ is uniquely indexed by the complementary pair $\{u, v\} = W \setminus e \in \binom{W}{2}$. Define the \emph{complement $2$-graph} $G_W = (W, E_W)$ on $N := r+2$ vertices by declaring
+\[
+\{u, v\} \in E_W \iff W \setminus \{u, v\} \in \overline{E}.
+\]
+The $(r+1)$-subsets of $W$ are $W \setminus \{v\}$ for $v \in W$. Since an $r$-subset $W \setminus \{u, w\}$ is contained in $W \setminus \{v\}$ if and only if $v \in \{u, w\}$, the edges of $\overline{E}$ inside $W \setminus \{v\}$ correspond bijectively to the edges of $G_W$ incident to $v$. Therefore:
+\begin{equation}
+\label{eq:deg-bijection}
+\deg_{G_W}(v) = \bigl|\{u \in W \setminus \{v\} : W \setminus \{u, v\} \in \overline{E}\}\bigr| = |\overline{E}(W \setminus \{v\})| \ge d \qquad \text{for every } v \in W.
+\end{equation}
+Thus $H$ is $H_k^r$-free if and only if every $(r+2)$-subset $W \subset V$ induces a complement $2$-graph $G_W$ on $r+2$ vertices with minimum degree $\delta(G_W) \ge d$.
+
+This simple duality immediately explains both Sidorenko's 1982 bound \eqref{eq:sidorenko-bound} and why it can be broken! Let $\barrho := |\overline{E}| / \binom{n}{r}$ be the global complement density, and for each $(r-1)$-set $S \in \binom{V}{r-1}$, let $d_{\overline{E}}(S) := |\{v \in V \setminus S : S \cup \{v\} \in \overline{E}\}|$ be its complement codegree. Double-counting pairs of edges in $\overline{E}$ sharing $r-1$ vertices gives
+\begin{align}
+\mathbb{E}_{W \in \binom{V}{r+2}}\bigl[2e(G_W)\bigr] &= (r+2)(r+1)\,\barrho, \label{eq:avg-2e}\\
+\mathbb{E}_{W \in \binom{V}{r+2}}\!\left[\sum_{v \in W} x_v(x_v - 1)\right]
+&= (r+2)(r+1)r\,\frac{\sum_{|S|=r-1} \binom{d_{\overline{E}}(S)}{2}}{\binom{n}{r-1}\binom{n-r+1}{2}} \nonumber\\
+&\ge (r+2)(r+1)r\,\frac{n-r+1}{n-r}\barrho^2 - \frac{(r+2)(r+1)r}{n-r}\barrho, \label{eq:avg-sq}
+\end{align}
+where $x_v := \deg_{G_W}(v)$ and \eqref{eq:avg-sq} is Cauchy--Schwarz on $d_{\overline{E}}(S)$ (whose mean over $\binom{V}{r-1}$ is $(n-r+1)\barrho$).
+
+Define the \emph{degree-defect functional} on any $(r+2)$-vertex graph $G_W$ with $\delta(G_W) \ge d$:
+\begin{equation}
+\label{eq:defect-def}
+D(G_W) := \sum_{v \in W} (x_v - d)(r + 1 - x_v) \ge 0.
+\end{equation}
+Expanding $(x_v - d)(r+1-x_v) = -x_v(x_v - 1) + (r+d)x_v - d(r+1)$ and summing over $v \in W$ yields the exact identity
+\begin{equation}
+\label{eq:defect-expand}
+D(G_W) = -\sum_{v \in W} x_v(x_v - 1) + (r + d)\,2e(G_W) - d(r+2)(r+1).
+\end{equation}
+Taking expectations of $D(G_W) \ge 0$ via \eqref{eq:avg-2e}--\eqref{eq:avg-sq} recovers Sidorenko's exact finite-$n$ bound $\barrho \ge \frac{d(n-r)}{r(n-r+1)}$ in one line! Equality $D(G_W) = 0$ holds if and only if every vertex of $G_W$ has degree either $d$ or $r+1$ (i.e., $G_W$ is the join of a clique $K_t$ and a $(d-t)$-regular graph on $r+2-t$ vertices). In particular, whenever $N = r+2$ and $d$ are \emph{both odd}, a $d$-regular graph on $r+2$ vertices ($t=0$) is forbidden by the Handshaking Lemma!
+
+\section{Proof of Theorem~\texorpdfstring{\ref{thm:handshaking}}{1.1}: The Handshaking--Sidorenko Inequality}
+\label{sec:handshaking}
+
+\begin{lemma}[Handshaking--Sidorenko Degree Inequality]
+\label{lem:hs-deg}
+Let $r \ge 3$ and $1 \le d \le r$ be odd integers. For every $(r+2)$-vertex $2$-graph $G$ with minimum degree $\delta(G) \ge d$, letting $x_v := \deg_G(v) \in \{d, \dots, r+1\}$, we have
+\begin{equation}
+\label{eq:hs-deg}
+2e(G) + D(G) \;=\; \sum_{v \in V(G)} \bigl(x_v + (x_v - d)(r+1-x_v)\bigr) \;\ge\; (r+1)(d+1).
+\end{equation}
+Moreover, equality is attained by the cone $K_1 \vee H$, where $H$ is any $(d-1)$-regular graph on $r+1$ vertices (which always exists since $r+1$ and $d-1$ are even).
+\end{lemma}
+
+\begin{proof}
+Since $r+2$ and $d$ are both odd, their product $(r+2)d$ is odd. By the Handshaking Lemma, $2e(G) = \sum_{v} x_v$ is even and at least $(r+2)d$, hence
+\begin{equation}
+\label{eq:hs-parity}
+2e(G) \ge (r+2)d + 1.
+\end{equation}
+We distinguish two exhaustive cases:
+\begin{itemize}
+\item \emph{Case 1: Every vertex has degree $x_v \in \{d, r+1\}$.} Letting $t \ge 0$ be the number of vertices of degree $r+1$, we have $2e(G) = (r+2)d + t(r+1-d)$. Parity \eqref{eq:hs-parity} forces $t \ge 1$, so
+\[
+2e(G) + D(G) \ge 2e(G) \ge (r+2)d + (r+1-d) = (r+1)(d+1).
+\]
+\item \emph{Case 2: At least one vertex $u$ has an intermediate degree $d+1 \le x_u \le r$.} Since $(x_u - d)(r+1-x_u)$ is concave in $x_u$ on $[d+1, r]$, it achieves its minimum at the endpoints $x_u \in \{d+1, r\}$, giving $D(G) \ge (x_u - d)(r+1-x_u) \ge r - d$. Adding \eqref{eq:hs-parity} yields
+\[
+2e(G) + D(G) \ge \bigl((r+2)d + 1\bigr) + (r - d) = (r+1)(d+1).
+\]
+\end{itemize}
+Finally, $K_1 \vee H$ has one vertex of degree $r+1$ and $r+1$ vertices of degree $d$, so $D(K_1 \vee H) = 0$ and $2e(K_1 \vee H) = (r+1) + (r+1)d = (r+1)(d+1)$.
+\end{proof}
+
+\begin{remark}[Exact Convex-Hull Optimality of $\alpha = 1$]
+Lemma~\ref{lem:hs-deg} is the unique sharp supporting hyperplane separating the feasible point cloud $\{(2e(G), D(G)) : |V(G)| = r+2,\; \delta(G) \ge d\}$ from the parity-forbidden $d$-regular point $((r+2)d, 0)$. Indeed, in addition to the cone $K_1 \vee H$ at $((r+1)(d+1), 0)$, a second extreme graph exists for every odd $r \ge 5$ and odd $3 \le d \le r-2$: start from any $d$-regular graph on $r+1$ (even) vertices containing a matching of size $(d+1)/2$, delete those $(d+1)/2$ edges, and join a new vertex $v_0$ to their $d+1$ endpoints. The resulting $(r+2)$-vertex graph has degree sequence $(d+1, d, \dots, d)$, hence coordinates $((r+2)d + 1,\, r - d)$, which also satisfies $2e(G) + D(G) = (r+1)(d+1)$ with equality. These two distinct tight realizations uniquely force the slope $\alpha = 1$ in $2e(G) + \alpha D(G) \ge (r+1)(d+1)$.
+\end{remark}
+
+\begin{proof}[Proof of Theorem~\ref{thm:handshaking}]
+Substitute \eqref{eq:defect-expand} into \eqref{eq:hs-deg}: for every $(r+2)$-subset $W \subset V$,
+\[
+-\sum_{v \in W} x_v(x_v - 1) + (r + d + 1)\,2e(G_W) - d(r+2)(r+1) \ge (r+1)(d+1).
+\]
+Averaging over all $W \in \binom{V}{r+2}$, applying \eqref{eq:avg-2e} and \eqref{eq:avg-sq}, and dividing by $(r+2)(r+1)$ yields
+\[
+-r\frac{n-r+1}{n-r}\barrho^2 + \frac{r}{n-r}\barrho + (r + d + 1)\barrho - d \ge \frac{d+1}{r+2},
+\]
+which rearranges directly to the exact finite-$n$ quadratic \eqref{eq:hs-finite-quad}:
+\[
+Q_n(\barrho) := \frac{r(n-r+1)}{n-r}\barrho^2 - \left(r + d + 1 + \frac{r}{n-r}\right)\barrho + d + \frac{d+1}{r+2} \le 0.
+\]
+
+\textbf{Part (a) (Strict finite-$n$ beat for every $n \ge r+2$).} Observe the algebraic miracle when evaluating $Q_n$ at Sidorenko's finite-$n$ density $\barrho_{\mathrm{Sid}}(n) = \frac{d(n-r)}{r(n-r+1)}$. The Sidorenko quadratic vanishes identically at $\barrho_{\mathrm{Sid}}(n)$:
+\[
+\frac{r(n-r+1)}{n-r}\barrho_{\mathrm{Sid}}(n)^2 - \left(r + d + \frac{r}{n-r}\right)\barrho_{\mathrm{Sid}}(n) + d = 0.
+\]
+Hence the entire expression $Q_n(\barrho_{\mathrm{Sid}}(n))$ collapses to
+\begin{align*}
+Q_n\bigl(\barrho_{\mathrm{Sid}}(n)\bigr)
+&= \frac{d+1}{r+2} - \barrho_{\mathrm{Sid}}(n)
+= \frac{(d+1)r(n-r+1) - d(r+2)(n-r)}{r(r+2)(n-r+1)} \\
+&= \frac{(n-r)(r-2d) + r(d+1)}{r(r+2)(n-r+1)} > 0,
+\end{align*}
+strictly positive for \emph{every} integer $n \ge r+2$ whenever $2d < r$! Since $Q_n(1) = -\frac{r+1-d}{r+2} < 0$ and the leading coefficient of $Q_n$ is positive, $Q_n$ has a unique root $\barrho_{\mathrm{HS}}(n) \in (\barrho_{\mathrm{Sid}}(n), 1)$, and $Q_n(\barrho) \le 0$ with $\barrho \in [0, 1]$ forces $\barrho \ge \barrho_{\mathrm{HS}}(n) > \barrho_{\mathrm{Sid}}(n)$.
+
+\textbf{Part (b) (Asymptotic and zero-square-root rational bound).} Letting $n \to \infty$ in \eqref{eq:hs-finite-quad} gives
+\[
+Q_\infty(\barrho) := r\barrho^2 - (r + d + 1)\barrho + d + \frac{d+1}{r+2} \le 0,
+\]
+whose smaller root yields the square-root bound in \eqref{eq:hs-asymp}. To obtain the elementary rational bound without square roots, expand $r(r+2)\,Q_\infty(\barrho)$ around $\delta := r\barrho - d$:
+\[
+r(r+2)\,Q_\infty(\barrho) = (r+2)\delta^2 - (r+2)(r-d+1)\delta + (r - 2d) \le 0.
+\]
+Since $r - 2d > 0$ and $(r+2)\delta^2 > 0$ (as $\delta = 0$ would imply $r - 2d \le 0$, impossible), we immediately deduce $(r+2)(r-d+1)\delta > r - 2d$, i.e.,
+\[
+\barrho > \frac{d}{r} + \frac{r - 2d}{r(r+2)(r-d+1)} \implies \pi(H_k^r) < \frac{k-2}{r} - \frac{r - 2d}{r(r+2)(r-d+1)}. \qedhere
+\]
+\end{proof}
+
+\begin{table}[t]
+\centering
+\caption{Selected values of Theorem~\ref{thm:handshaking} breaking Sidorenko's 44-year bound $\pi(H_k^r) \le (k-2)/r$ across odd $r \in [7, 19]$ and odd $3 \le d < r/2$ ($k = r+2-d$). Both the exact quadratic root bound and the elementary zero-square-root rational bound strictly beat $(k-2)/r$.}
+\label{tab:hs-family}
+\small
+\begin{tabular}{@{}ccc cc c@{}}
+\toprule
+$(r, k, d)$ & Sidorenko $\frac{k-2}{r}$ & Thm.~\ref{thm:handshaking} (exact root) & Rational bound \eqref{eq:hs-asymp} & Gain $\Delta$ & $H_k^r$ \\
+\midrule
+$(7, 6, 3)$   & $4/7 \approx 0.571429$   & $0.568240$ & $179/315 \approx 0.568254$   & $0.003189$ & $H_6^7$ \\
+$(9, 8, 3)$   & $2/3 \approx 0.666667$   & $0.662313$ & $51/77 \approx 0.662338$     & $0.004353$ & $H_8^9$ \\
+$(11, 10, 3)$ & $8/11 \approx 0.727273$  & $0.723369$ & $931/1287 \approx 0.723388$  & $0.003904$ & $H_{10}^{11}$ \\
+$(11, 8, 5)$  & $6/11 \approx 0.545455$  & $0.544454$ & $545/1001 \approx 0.544456$  & $0.001001$ & $H_8^{11}$ \\
+$(13, 12, 3)$ & $10/13 \approx 0.769231$ & $0.765955$ & $1643/2145 \approx 0.765967$ & $0.003276$ & $H_{12}^{13}$ \\
+$(13, 10, 5)$ & $8/13 \approx 0.615385$  & $0.613671$ & $359/585 \approx 0.613675$   & $0.001714$ & $H_{10}^{13}$ \\
+$(15, 14, 3)$ & $4/5 = 0.800000$         & $0.797277$ & $881/1105 \approx 0.797285$  & $0.002723$ & $H_{14}^{15}$ \\
+$(15, 12, 5)$ & $2/3 \approx 0.666667$   & $0.664880$ & $373/561 \approx 0.664884$   & $0.001787$ & $H_{12}^{15}$ \\
+$(15, 10, 7)$ & $8/15 \approx 0.533333$  & $0.532897$ & $1223/2295 \approx 0.532898$ & $0.000436$ & $H_{10}^{15}$ \\
+$(17, 16, 3)$ & $14/17 \approx 0.823529$ & $0.821253$ & $3979/4845 \approx 0.821259$ & $0.002276$ & $H_{16}^{17}$ \\
+$(17, 14, 5)$ & $12/17 \approx 0.705882$ & $0.704212$ & $2957/4199 \approx 0.704215$ & $0.001671$ & $H_{14}^{17}$ \\
+$(19, 18, 3)$ & $16/19 \approx 0.842105$ & $0.840185$ & $5699/6783 \approx 0.840189$ & $0.001921$ & $H_{18}^{19}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:hs-family} displays representative gains across $r \in [7, 19]$. Even at small finite $n$, Theorem~\ref{thm:handshaking}(a) immediately produces strictly tighter integer lower bounds for covering designs: for instance, for $H_6^7$ ($r=7, d=3$), $C_3(n, n-7, n-8)$ increases over Sidorenko's finite-$n$ bound from $39$ to $41$ at $n=10$, from $2{,}452$ to $2{,}523$ ($+71$) at $n=15$, from $30{,}850$ to $31{,}509$ ($+659$) at $n=20$, from $836{,}133$ to $849{,}194$ ($+13{,}061$) at $n=30$, and from $41{,}834{,}700$ to $42{,}333{,}699$ ($+498{,}999$) at $n=50$.
+
+\section{The Exact \texorpdfstring{$2d = r$}{2d = r} Phase Transition and Sidorenko's \texorpdfstring{$\mathbb{E}[\xi_{5,3}] = \frac{38}{225}$}{E[xi(5,3)] = 38/225}}
+\label{sec:phase}
+
+Why does Theorem~\ref{thm:handshaking} require $2d < r$? Notice that $Q_\infty(d/r) = \frac{d+1}{r+2} - \frac{d}{r} = \frac{r - 2d}{r(r+2)}$, which changes sign precisely at $2d = r$. At the smallest odd-odd boundary where $2d > r$, namely $H_4^5$ ($r=5, k=4, d=3$, so $2d = 6 > 5$), the Handshaking--Sidorenko inequality $2e(G) + D(G) \ge 24$ still holds on all $150$ non-isomorphic $7$-vertex graphs with $\delta(G) \ge 3$, yet its quadratic $5\barrho^2 - 9\barrho + \frac{25}{7} \le 0$ is weaker than Sidorenko's $\barrho \ge \frac{3}{5}$ because $\frac{d+1}{r+2} = \frac{4}{7} < \frac{3}{5} = \frac{d}{r}$.
+
+\begin{proposition}[Sharpness of the Phase Transition at $H_4^5$]
+\label{prop:phase-sharp}
+Let $\mu := \frac{14}{15}\delta_{K_1 \vee C_6} + \frac{1}{15}\delta_{K_7}$ be the probability distribution on $7$-vertex graphs with $\delta(G) \ge 3$ placing weight $\frac{14}{15}$ on the $6$-wheel $K_1 \vee C_6$ (degrees $3,3,3,3,3,3,6$; $12$ edges) and weight $\frac{1}{15}$ on $K_7$ (degrees $6^7$; $21$ edges). Then $\mathbb{E}_\mu[\barrho(G)] = \frac{14}{15}\cdot\frac{12}{21} + \frac{1}{15}\cdot 1 = \frac{3}{5}$ (corresponding to edge density $\rho = \frac{2}{5}$) while $D(G) = 0$ on the entire support of $\mu$, and $\mu$ satisfies all degree-based and trivial-irrep $(5,6)+(4,5)+(3,5)$ $N=7$ flag-algebra constraints.
+\end{proposition}
+
+\begin{proof}
+Direct arithmetic gives $\frac{14}{15}\cdot\frac{4}{7} + \frac{1}{15} = \frac{8}{15} + \frac{1}{15} = \frac{3}{5}$, and every vertex of $K_1 \vee C_6$ and $K_7$ has degree in $\{3, 6\}$, so $D(K_1 \vee C_6) = D(K_7) = 0$. More generally, in the $N=7$ flag algebra for $5$-graphs, the trivial-irrep $(5,6)$ subspace depends only on the Hamming weights $|x_u|, |x_v| \in \{0,\dots,5\}$ of $5$-set link vectors, which are completely determined by $\deg_G(u)$, $\deg_G(v)$, and the adjacency indicator $\{u,v\} \in E(G)$. Our SDP ablation (Table~\ref{tab:h45}) confirms numerically that the entire trivial-irrep $(5,6)+(4,5)+(3,5)$ hierarchy plateaus at $0.400000 = \frac{2}{5}$.
+\end{proof}
+
+Before breaking through this $\frac{2}{5}$ plateau, we record the exact rational value of Sidorenko's \cite{Sidorenko2024} circular lower bound $\pi(H_4^5) \ge \mathbb{E}[\xi_{5,3}]$ (whose direct polytope integration Sidorenko \cite[p.~151]{Sidorenko2024} noted becomes tedious starting at $r=5$).
+
+\begin{proposition}[Exact Evaluation of Sidorenko's Circular Lower Bound for $H_4^5$]
+\label{prop:circular}
+Let $\xi_{5,3}$ denote the shortest length of a circular arc containing at least $3$ of $5$ independent uniformly random points on the unit circle. Then
+\[
+\mathbb{P}[\xi_{5,3} > t] = \begin{cases}
+1 - 30t^2 + 80t^3 - 50t^4, & 0 \le t \le \frac{1}{3},\\
+(2 - 5t)^4, & \frac{1}{3} \le t \le \frac{2}{5},\\
+0, & t \ge \frac{2}{5},
+\end{cases}
+\qquad \text{and} \qquad
+\mathbb{E}[\xi_{5,3}] = \frac{38}{225} = 0.168\overline{8}.
+\]
+\end{proposition}
+
+\begin{proof}
+Let $(s_0, \dots, s_4)$ be the five circular spacings (uniformly distributed on the standard $4$-simplex $\Delta_4 := \{s \ge 0 : \sum_{i=0}^4 s_i = 1\}$). Then $\xi_{5,3} = \min_{i \in \mathbb{Z}_5}(s_i + s_{i+1})$. Perform the affine change of variables $z_i := s_i + s_{i+1} - t$ ($i \in \mathbb{Z}_5$). Its $4 \times 4$ Jacobian on the simplex hyperplane has unit determinant ($|\det J| = 1$), $\sum_{i=0}^4 z_i = L := 2 - 5t$, and solving $s_i = 1 - (s_{i+1}+s_{i+2}) - (s_{i+3}+s_{i+4})$ gives $s_i \ge 0 \iff z_{i+1} + z_{i-2} \le M := 1 - 2t$. Hence $\mathbb{P}[\xi_{5,3} > t]$ is the normalized $4$-volume (relative to $\mathrm{vol}(\Delta_4) = \frac{1}{24}$) of the polytope $\{z \ge 0 : \sum z_i = L,\; z_{i+1}+z_{i-2} \le M\ \forall i \in \mathbb{Z}_5\}$.
+
+For $\frac{1}{3} \le t \le \frac{2}{5}$, we have $L \le M$, so every point of the scaled $4$-simplex $\{z \ge 0 : \sum z_i = L\}$ satisfies all five constraints automatically, yielding $\mathbb{P}[\xi_{5,3} > t] = L^4 = (2-5t)^4$.
+
+For $0 < t \le \frac{1}{3}$, let $B_i := \{z \ge 0 : \sum z_j = L,\; z_{i+1}+z_{i-2} > M\}$. Two events $B_i, B_j$ at cyclic distance $1$ involve four disjoint coordinates whose sum is at most $L < 2M$, so $B_i \cap B_j = \emptyset$. Since every triple of indices in $\mathbb{Z}_5$ contains a distance-$1$ pair, no three events $B_i$ ever intersect. By a standard Beta$(2,3)$ calculation, each single event has normalized volume $(L-M)^3(L+3M) = (1-3t)^3(5-11t)$. For each of the $5$ overlapping distance-$2$ pairs (say $B_0 \cap B_2 = \{z_1+z_3 > M,\; z_3+z_0 > M\}$), conditioning on $z_3 = w$ gives $3$-simplex slices of side $w - (2M-L) = w - t$ for $w \in [t, M]$ and side $L - w$ for $w \in [M, L]$, yielding normalized volume
+\[
+24\left(\int_t^M \frac{(w-t)^3}{6}\,dw + \int_M^L \frac{(L-w)^3}{6}\,dw\right) = (M-t)^4 + (L-M)^4 = 2(1-3t)^4.
+\]
+Inclusion--exclusion therefore gives
+\[
+\mathbb{P}[\xi_{5,3} > t] = (2-5t)^4 - 5(1-3t)^3(5-11t) + 10(1-3t)^4 = 1 - 30t^2 + 80t^3 - 50t^4,
+\]
+and integrating over $[0, \frac{2}{5}]$ produces $\mathbb{E}[\xi_{5,3}] = \frac{41}{243} + \frac{1}{6075} = \frac{1026}{6075} = \frac{38}{225}$.
+\end{proof}
+
+\section{Pure-Integer \texorpdfstring{$S_5$}{S5}-Terwilliger Flag Certification of \texorpdfstring{$\pi(H_4^5) < \frac{39}{100}$}{pi(H4,5) < 39/100}}
+\label{sec:terwilliger}
+
+To break past the $\frac{2}{5}$ trivial-irrep barrier on $H_4^5$, we use the Razborov flag-algebra method \cite{Razborov2007} at order $N = 7$ on the single type size $|\sigma| = 5$ (flag size $6$). Remarkably, our SDP ablation (Table~\ref{tab:h45}) reveals that \emph{the pure $(5,6)$ $S_5$-Terwilliger architecture alone attains the full optimum $0.389708$}, completely subsuming the $(4,5)$ and $(3,5)$ blocks while collapsing the non-asymptotic global-to-local residual to a \emph{single explicit term} $C_{56}/(n-6)$!
+
+\subsection{Unnormalized Integer \texorpdfstring{$S_5$}{S5}-Terwilliger Bases on \texorpdfstring{$\{0,1\}^5$}{Binary 5-Tuples}}
+
+Fix a $5$-subset $S_5 \subset V$ of an $H_4^5$-free $5$-graph $H = (V, E)$, with type indicator $t(S_5) := \mathbf{1}_{S_5 \in E} \in \{0, 1\}$. For any vertex $u \in V \setminus S_5$, the $6$-vertex flag $S_5 \cup \{u\}$ is uniquely encoded by the $5$-bit incidence vector $x(S_5, u) \in \{0, 1\}^5$ whose $j$-th bit ($0 \le j \le 4$) is $1$ iff $(S_5 \setminus \{S_5[j]\}) \cup \{u\} \in E$. On a $7$-subset $W = S_5 \cup \{u, v\}$ with complement $2$-graph $G_W$:
+\begin{itemize}
+\item $t(S_5) = 1 \iff \{u, v\} \notin E(G_W)$ (type $t=1$), and $t(S_5) = 0 \iff \{u, v\} \in E(G_W)$ (type $t=0$).
+\item For each $w \in S_5$, the $5$-set $(S_5 \setminus \{w\}) \cup \{u\} = W \setminus \{v, w\}$ lies in $E$ iff $\{v, w\} \notin E(G_W)$; symmetrically, $(S_5 \setminus \{w\}) \cup \{v\} \in E \iff \{u, w\} \notin E(G_W)$.
+\end{itemize}
+
+The symmetric group $S_5$ acts on $\mathbb{R}^{\{0,1\}^5}$ by permuting the $5$ bit coordinates, decomposing $\mathbb{R}^{32}$ into the Terwilliger algebra of the $5$-cube with exactly three isotypic components:
+\[
+\mathbb{R}^{32} \;\cong\; V_{(5)}^{\oplus 6} \;\oplus\; V_{(4,1)}^{\oplus 4} \;\oplus\; V_{(3,2)}^{\oplus 2},
+\]
+with multiplicities $6$ (weights $w \in \{0,1,2,3,4,5\}$), $4$ (weights $w \in \{1,2,3,4\}$), and $2$ (weights $w \in \{2,3\}$). Any $S_5$-invariant positive semidefinite (PSD) matrix $Q \in \mathbb{R}^{32 \times 32}$ is uniquely represented as the $S_5$-average of block PSD matrices on these three multiplicity spaces ($6 \times 6$, $4 \times 4$, $2 \times 2$).
+
+To eliminate \emph{all} irrational square roots from the certificate, we define three \emph{pure integer} unnormalized representative basis matrices $U_0 \in \mathbb{Z}^{32 \times 6}$, $U_1 \in \mathbb{Z}^{32 \times 4}$, and $U_2 \in \mathbb{Z}^{32 \times 2}$:
+\begin{align*}
+(U_0)_{x, w} &= \mathbf{1}_{|x| = w} \qquad (w = 0, \dots, 5), \\
+(U_1)_{x, w} &= (x_0 - x_1)\,\mathbf{1}_{|x| = w} \qquad (w = 1, \dots, 4), \\
+(U_2)_{x, w} &= (x_0 - x_1)(x_2 - x_3)\,\mathbf{1}_{|x| = w} \qquad (w = 2, 3),
+\end{align*}
+where $|x| = \sum_{j=0}^4 x_j$ is the Hamming weight of $x \in \{0,1\}^5$. Notice that $U_1$ lies in the standard irrep $V_{(4,1)}$ (antisymmetric in bits $0,1$, symmetric in $2,3,4$) and $U_2$ lies in $V_{(3,2)}$ (antisymmetric in $(0,1)$ and $(2,3)$, fixing bit $4$). For each type $t \in \{0, 1\}$, our certificate stores exact integer factor matrices $L_0^{(t)} \in \mathbb{Z}^{6 \times r_0}$, $L_1^{(t)} \in \mathbb{Z}^{4 \times r_1}$, and $L_2^{(t)} \in \mathbb{Z}^{2 \times r_2}$ (scaled by $S = 5{,}000$), from which we construct the exact integer $S_5$-invariant PSD $32 \times 32$ Gram matrix
+\begin{equation}
+\label{eq:qf-int}
+Q_{\mathrm{full}}^{(t)} \;:=\; \sum_{\pi \in S_5} P_\pi \left(\sum_{m=0}^{2} (U_m L_m^{(t)})(U_m L_m^{(t)})^\top\right) P_\pi^\top \;\in\; \mathbb{Z}^{32 \times 32},
+\end{equation}
+where $P_\pi$ is the permutation matrix on $\{0,1\}^5$ induced by $\pi \in S_5$. Every $Q_{\mathrm{full}}^{(t)}$ is manifestly integer, symmetric, $S_5$-invariant, and PSD by construction (a sum of $120(r_0+r_1+r_2)$ rank-$1$ integer outer products).
+
+\subsection{Exact Global-to-Local SOS Identity and One-Term Finite-\texorpdfstring{$n$}{n} Envelope}
+
+For any $H_4^5$-free $5$-graph $H = (V, E)$ on $n \ge 7$ vertices, define the non-negative global sum-of-squares functional
+\begin{equation}
+\label{eq:global-sos}
+G_{56}(H) := \frac{1}{\binom{n}{5}(n-5)(n-6)\cdot 120 S^2}
+\sum_{S_5 \in \binom{V}{5}}
+\left(\sum_{u \in V \setminus S_5} e_{x(S_5, u)}\right)^{\!\top}
+Q_{\mathrm{full}}^{(t(S_5))}
+\left(\sum_{v \in V \setminus S_5} e_{x(S_5, v)}\right) \;\ge\; 0,
+\end{equation}
+where $e_x \in \mathbb{Z}^{32}$ is the $x$-th standard basis vector. Splitting the inner double sum over $u, v \in V \setminus S_5$ into off-diagonal pairs ($u \ne v$) and diagonal terms ($u = v$), and using the exact binomial identity $\binom{n}{5}(n-5)(n-6) = 42\binom{n}{7}$, we obtain the \emph{exact finite-$n$ identity}
+\begin{equation}
+\label{eq:sos-identity}
+\frac{|E(H)|}{\binom{n}{5}} + G_{56}(H) \;=\; \frac{1}{\binom{n}{7}} \sum_{W \in \binom{V}{7}} \frac{F_7(G_W)}{\mathrm{DEN}_7} \;+\; E_{56}^{\mathrm{diag}}(H),
+\end{equation}
+where $\mathrm{DEN}_7 := 42 \cdot 120 S^2 = 5040 S^2 = 126{,}000{,}000{,}000$, the local integer graph functional is
+\begin{equation}
+\label{eq:F7-def}
+F_7(G_W) := 240 S^2 \bigl(21 - e(G_W)\bigr) + \sum_{\{u, v\} \in \binom{W}{2}} \Bigl(Q_{\mathrm{full}}^{(t_{u,v})}[x_u, x_v] + Q_{\mathrm{full}}^{(t_{u,v})}[x_v, x_u]\Bigr) \in \mathbb{Z}
+\end{equation}
+(with $t_{u,v} = 0$ if $\{u,v\} \in E(G_W)$ and $t_{u,v} = 1$ otherwise, and $x_u, x_v$ computed on $S_5 = W \setminus \{u, v\}$), and the diagonal residual is
+\begin{equation}
+\label{eq:diag-bound}
+0 \;\le\; E_{56}^{\mathrm{diag}}(H)
+:= \frac{1}{\binom{n}{5}(n-5)(n-6)\cdot 120 S^2} \sum_{S_5 \in \binom{V}{5}} \sum_{u \in V \setminus S_5} Q_{\mathrm{full}}^{(t(S_5))}[x(S_5,u), x(S_5,u)]
+\;\le\; \frac{C_{56}}{n - 6},
+\end{equation}
+with exact rational constant
+\[
+C_{56} := \frac{d_{56}^{\max}}{120 S^2} = \frac{2{,}278{,}720{,}896}{3{,}000{,}000{,}000} = \frac{5{,}934{,}169}{7{,}812{,}500} \approx 0.7595736320,
+\]
+where $d_{56}^{\max} := \max_{t \in \{0,1\},\, x \in \{0,1\}^5} Q_{\mathrm{full}}^{(t)}[x, x] = 2{,}278{,}720{,}896$.
+
+Exhaustive exact integer evaluation of $F_7(G)$ across all $150$ non-isomorphic $7$-vertex $2$-graphs with $\delta(G) \ge 3$ (independently enumerated from scratch without external graph libraries by extending all $6$-vertex graphs with $\delta \ge 2$) yields
+\[
+\max_{\substack{|V(G)|=7 \\ \delta(G) \ge 3}} F_7(G) = 49{,}105{,}050{,}288.
+\]
+Dividing numerator and denominator by $\gcd(49{,}105{,}050{,}288,\; 126{,}000{,}000{,}000) = 336$ produces the exact irreducible fraction
+\[
+\tau_{4,5} := \frac{49{,}105{,}050{,}288}{126{,}000{,}000{,}000} = \frac{146{,}145{,}983}{375{,}000{,}000} = 0.389722621\overline{3} < \frac{39}{100} < \frac{2}{5}.
+\]
+Combining \eqref{eq:global-sos}, \eqref{eq:sos-identity}, and \eqref{eq:diag-bound} immediately establishes both \eqref{eq:h45-asymp} and the all-$n$ envelope \eqref{eq:h45-env} for every $n \ge 7$. Clearing the common denominator $375{,}000{,}000(n-6)$ (noting $375{,}000{,}000 = 48 \cdot 7{,}812{,}500$),
+\[
+B_{4,5}(n) = \frac{146{,}145{,}983\,(n-6) + 284{,}840{,}112}{375{,}000{,}000\,(n-6)},
+\]
+from which all four sharp crossover thresholds in Theorem~\ref{thm:h45}(c) follow by exact integer arithmetic (and are proved universally for all $n$ in Lean~4.31.0). Table~\ref{tab:h45} summarizes the representation-theoretic ablation and concrete finite-$n$ lower bounds for triple covering designs $C_3(n, n-5, n-6)$.
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Top:} Representation-theoretic ablation at $N=7$ for $\pi(H_4^5)$, proving that non-trivial $S_5$-Terwilliger blocks ($V_{(4,1)}, V_{(3,2)}$) are both necessary and sufficient to break $\frac{2}{5}$, while pure $(5,6)$ subsumes $(4,5)$ and $(3,5)$. \textbf{Bottom:} Strict finite-$n$ lower bounds on triple covering designs $C_3(n, n-5, n-6) = \binom{n}{5} - \ex(n, H_4^5)$ implied by $B_{4,5}(n)$ versus exact finite-$n$ Sidorenko.}
+\label{tab:h45}
+\small
+\begin{tabular}{@{}lc@{}}
+\toprule
+$N=7$ SDP Architecture for $\pi(H_4^5)$ & Upper Bound \\
+\midrule
+$N=7$ averaging ($\min e(G) = 11$) & $10/21 \approx 0.476190$ \\
+Sidorenko (1982) / Trivial-irrep $(5,6)+(4,5)+(3,5)$ & $2/5 = 0.400000$ \\
+Pure $(5,6)$ full $S_5$-Terwilliger (float SDP) & $0.389708$ \\
+Full $(5,6)+(4,5)+(3,5)$ $S_5$-Terwilliger (float SDP) & $0.389708$ \\
+\textbf{Certified pure $(5,6)$ exact integer $S_5$-Terwilliger} & $\mathbf{146{,}145{,}983/375{,}000{,}000 \approx 0.389723}$ \\
+\bottomrule
+\end{tabular}
+
+\vspace{0.8em}
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+$n$ & $\binom{n}{5}$ & Sidorenko \eqref{eq:sidorenko-bound} & Thm.~\ref{thm:h45}(c) & Strict Gain \\
+\midrule
+$30$ & $142{,}506$ & $82{,}215$ & $82{,}459$ & $+244$ \\
+$50$ & $2{,}118{,}760$ & $1{,}243{,}620$ & $1{,}256{,}456$ & $+12{,}836$ \\
+$100$ & $75{,}287{,}520$ & $44{,}701{,}965$ & $45{,}337{,}905$ & $+635{,}940$ \\
+$500$ & $255{,}023{,}783{,}750$ & $152{,}838{,}048{,}825$ & $155{,}377{,}595{,}033$ & $+2{,}539{,}546{,}208$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Formal Verification and Reproducibility Architecture}
+\label{sec:verification}
+
+All code, certificates, and formal proofs are publicly archived under the MIT license at \url{https://github.com/lluiseriksson/turan-hkr-sidorenko}. We explicitly delineate the exact scope of each verification layer:
+
+\begin{enumerate}
+\item \textbf{Zero-dependency Lean~4.31.0 formalization (\texttt{lean/TuranHkr/}):} Compiles cleanly with zero \texttt{sorry}, zero \texttt{admit}, zero \texttt{native\_decide}, zero warnings, and standard axioms only (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}). It formally proves in the Lean kernel:
+  \begin{itemize}
+  \item \emph{Theorem~\ref{thm:handshaking} in full infinite generality:} {\small\texttt{handshaking\_\allowbreak sidorenko\_\allowbreak degree\_\allowbreak ineq}} (Lemma~\ref{lem:hs-deg} for all odd $r, d$), {\small\texttt{handshaking\_\allowbreak sidorenko\_\allowbreak rational\_\allowbreak beat}} (the zero-square-root rational strict beat \eqref{eq:hs-asymp} for all odd $r \ge 7$, odd $d$ with $2d < r$), and {\small\texttt{finite\_n\_\allowbreak handshaking\_\allowbreak beats\_\allowbreak sidorenko\_\allowbreak all\_n}} (strict finite-$n$ domination for \emph{every} $n \ge r+2$).
+  \item \emph{Theorem~\ref{thm:h45} arithmetic, envelope, and phase-transition theorems:} exact fraction reductions ({\small\nolinkurl{raw_reduction_exact}}, {\small\nolinkurl{c56_reduction_exact}}), strict asymptotic bounds ({\small\nolinkurl{pi_H45_lt_39_100}}, {\small\nolinkurl{pi_H45_lt_two_fifths}}), phase-transition witness ({\small\nolinkurl{phase_transition_sharp_H45}}), circular integral ({\small\nolinkurl{sidorenko_circular_H45_exact}}), integer PSD non-negativity ({\small\nolinkurl{dotInt_self_nonneg}}), and all four universal finite-$n$ envelope domination and sharpness theorems ({\small\nolinkurl{envelope_dominates_N7_all_n}}, {\small\nolinkurl{envelope_dominates_sidorenko_finite_all_n}}, {\small\nolinkurl{envelope_dominates_two_fifths_all_n}}, {\small\nolinkurl{envelope_dominates_39_100_all_n}}, sharp at $n \in \{14, 26, 79, 2744\}$).
+  \end{itemize}
+\item \textbf{Dual independently implemented, AST-audited, zero-float Python verifiers (\texttt{verify/}):} Both scripts enforce a strict self-AST audit banning \texttt{float}/\texttt{complex} literals, all non-path arithmetic \texttt{/} division, non-whitelisted imports, and non-integer JSON values:
+  \begin{itemize}
+  \item {\small\texttt{verify\_\allowbreak zero\_\allowbreak float.py}} (6/6 checks, $\approx 1.2$\,s): independently enumerates all $150$ non-isomorphic $7$-vertex $2$-graphs with $\delta(G) \ge 3$ from scratch (without \texttt{networkx}), reconstructs $Q_{\mathrm{full}}^{(0)}, Q_{\mathrm{full}}^{(1)} \in \mathbb{Z}^{32 \times 32}$ directly from the $4{,}499$-byte integer certificate {\small\texttt{certs/\allowbreak cert\_h45.json}}, audits $F_7(G) \le 49{,}105{,}050{,}288$ across all $150$ graphs, verifies $C_{56}$, all four sharp crossovers, $C_3$ covering bounds, and checks Theorem~\ref{thm:handshaking} across all $144$ odd pairs $(r, d)$ with $r \in [7, 51]$.
+  \item {\small\texttt{verify\_\allowbreak cross\_\allowbreak and\_\allowbreak invariance.py}} (5/5 checks, $\approx 0.06$\,s): audits the AST of both verifiers, verifies exact $120$-element $S_5$-invariance of $Q_{\mathrm{full}}^{(0)}, Q_{\mathrm{full}}^{(1)}$ and $S_7$-label invariance of $F_7$, checks the verbatim exact \texttt{Fraction} global-to-local identity \eqref{eq:sos-identity} ($\text{LHS} - \text{RHS} = 0$) and per-term residual bound \eqref{eq:diag-bound} on four concrete $H_4^5$-free $5$-graphs ($n \in \{7, 8, 9\}$), verifies Proposition~\ref{prop:phase-sharp} and Proposition~\ref{prop:circular}, and checks Lemma~\ref{lem:hs-deg} across all $150$ graphs.
+  \end{itemize}
+\end{enumerate}
+
+The exhaustive $150$-graph evaluation of $F_7$ and $S_5$-symmetrization of $Q_{\mathrm{full}}^{(t)}$ are certified by the dual zero-float Python verifiers rather than re-executed inside the Lean kernel; the Lean layer formally closes the entire infinite-family proof of Theorem~\ref{thm:handshaking} and all downstream rational/finite-$n$ consequences of Theorem~\ref{thm:h45}.
+
+\section{Open Problems}
+\label{sec:open}
+
+Our results immediately raise three concrete frontier problems:
+
+\begin{problem}[Breaking $(k-2)/r$ for Even $r$ and Odd $k$]
+For even $r$ (such as $H_4^6$, $H_5^6$, or $H_4^4$), $N = r+2$ is even, so $d$-regular complement $2$-graphs exist and our parity mechanism vanishes; indeed, our computational check at $N=8$ confirms that degree-based and trivial-irrep bounds for $H_k^6$ ($3 \le k \le 5$) stall at $(k-2)/6$. Can non-trivial $S_r$-Terwilliger blocks at $N = r+2$ break $\pi(H_4^4) \le \frac{1}{2}$ (at $N=6$) or $\pi(H_5^6) \le \frac{1}{2}$ (at $N=8$)?
+\end{problem}
+
+\begin{problem}[Higher-Order Flag Algebras for $H_4^5$ and $H_6^7$]
+Does lifting $H_4^5$ from $N=7$ to $N=8$ (where $8$-vertex $H_4^5$-free $5$-graphs correspond to $8$-vertex $3$-graphs in the complement) push $\pi(H_4^5)$ below $\frac{1}{3}$, or can an improved lower-bound construction surpass Sidorenko's circular bound $\frac{38}{225}$? Similarly, combining Lemma~\ref{lem:hs-deg} with $S_7$-Terwilliger blocks at $N=9$ for $H_6^7$ should substantially deepen our $\pi(H_6^7) \le 0.568240$ bound.
+\end{problem}
+
+\begin{problem}[Sharp Asymptotic Second-Order Term of $\pi(H_k^r)$]
+Theorem~\ref{thm:handshaking} establishes a negative $\Omega(1/r^2)$ correction to $(k-2)/r$ for fixed odd $d$ and odd $r \to \infty$, while Pikhurko--Yang--Zhu \cite{PikhurkoYangZhu2026} give a matching $O(1/\sqrt{r})$ lower-bound gap when $k/r \to \alpha \in (0,1)$. Determining the true order of $(k-2)/r - \pi(H_k^r)$ as $r \to \infty$ (e.g., for $k = r-1$, $d = 3$) remains wide open.
+\end{problem}
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}

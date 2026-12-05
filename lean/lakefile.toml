@@ -1,0 +1,10 @@
+name = "turan-hkr-sidorenko"
+version = "1.0.0"
+defaultTargets = ["turan-hkr-sidorenko"]
+
+[[lean_lib]]
+name = "TuranHkr"
+
+[[lean_exe]]
+name = "turan-hkr-sidorenko"
+root = "Main"
